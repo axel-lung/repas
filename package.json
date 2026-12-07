@@ -1,0 +1,27 @@
+{
+  "name": "repas",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Mes recettes : livre de recettes, catégories, planning des repas et liste de courses.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "node --watch server/server.js",
+    "build": "vite build",
+    "migrate": "node server/migrate.js",
+    "start": "node server/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.1.0",
+    "@fontsource-variable/playfair-display": "^5.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.0.7"
+  }
+}

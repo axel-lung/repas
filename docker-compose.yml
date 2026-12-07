@@ -1,0 +1,79 @@
+name: repas
+
+# Connexion à la base, commune à la migration et au site
+x-db-env: &db-env
+  PGHOST: repas-db
+  PGPORT: "5432"
+  PGDATABASE: repas
+  PGUSER: repas
+  PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+
+services:
+  repas-db:
+    container_name: repas-db
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: repas
+      POSTGRES_USER: repas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U repas -d repas"]
+      interval: 5s
+      retries: 10
+
+  # Crée / met à jour les tables puis s'arrête
+  repas-migrate:
+    container_name: repas-migrate
+    image: repas-app
+    build: .
+    command: ["node", "server/migrate.js"]
+    environment: *db-env
+    depends_on:
+      repas-db: { condition: service_healthy }
+
+  # Seul service exposé : servi par le Traefik déjà en place sur le serveur
+  # (réseau externe "traefik", entrypoint "websecure", ACME "myresolver").
+  repas-web:
+    container_name: repas-web
+    image: repas-app
+    restart: unless-stopped
+    environment:
+      <<: *db-env
+      PORT: "3000"
+      APP_PASSWORD: ${APP_PASSWORD:?APP_PASSWORD manquant dans .env}
+      # Traefik est le seul proxy devant le site : on lui fait confiance pour
+      # l'IP du client et le HTTPS (cookies « Secure »).
+      TRUST_PROXY: "1"
+    labels:
+      - "traefik.enable=true"
+      # repas-web est sur deux réseaux : on indique à Traefik lequel l'atteint
+      - "traefik.docker.network=traefik"
+      - "traefik.http.routers.repas.rule=Host(`${APP_DOMAIN:?APP_DOMAIN manquant dans .env}`)"
+      - "traefik.http.routers.repas.entrypoints=websecure"
+      - "traefik.http.routers.repas.tls=true"
+      - "traefik.http.routers.repas.tls.certresolver=myresolver"
+      - "traefik.http.services.repas.loadbalancer.server.port=3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # Traefik ne route que vers un conteneur sain : on vérifie toutes les 2 s
+      # au démarrage plutôt que d'attendre 30 s après chaque déploiement (Docker Engine 25+).
+      start_period: 30s
+      start_interval: 2s
+    depends_on:
+      repas-migrate: { condition: service_completed_successfully }
+    networks:
+      - default
+      - traefik
+
+volumes:
+  pgdata:
+
+networks:
+  traefik:
+    name: traefik
+    external: true
