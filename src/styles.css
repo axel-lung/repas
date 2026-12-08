@@ -301,7 +301,7 @@ textarea.fld { height: auto; padding: 10px 12px; resize: vertical; line-height: 
 
 /* ---------- connexion ---------- */
 .login { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 32px 24px; max-width: 440px; margin: 0 auto; gap: 18px; }
-.login .logo { width: 96px; height: 96px; border-radius: 28px; background: var(--pink-tint); display: grid; place-items: center; animation: bob 4s ease-in-out infinite; }
+.login .logo { display: block; width: 96px; height: 96px; animation: bob 4s ease-in-out infinite; }
 .center-load { min-height: 60dvh; display: grid; place-items: center; color: var(--pink-ink); }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--pink-tint); border-top-color: var(--pink-strong); animation: spin .8s linear infinite; }
 
